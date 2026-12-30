@@ -6,14 +6,34 @@
 <head>
     <title>LLMChat</title>
     <meta charset="UTF-8">
+
+    <!--
+        Cache busting (rock-solid, single source of truth).
+
+        The version lives HERE, in index.html, which the kernel below keeps perpetually
+        uncached via the ?now redirect.  Because index.html is always fresh, this version
+        is always fresh, and every other file the app downloads is loaded with ?ver=<version>
+        so a single bump force-refreshes all of them.
+
+        On each release: bump app-version (the version of the application, not of the Kiss
+        framework).  app-mode is "development" or "production".  In production, files are
+        busted with the app-version, so the browser caches everything until the version
+        changes.  In development, files are busted with a fresh per-page-load timestamp,
+        so nothing is cached and a plain reload always fetches fresh files.
+    -->
+    <meta name="app-version" content="EDIT-1">
+    <meta name="app-mode" content="development">  <!-- the WAR build stamps "production" -->
+
+    <!--
+        Content-Security-Policy is delivered as an HTTP response header by
+        SecurityHeadersFilter (org.kissweb.restServer), NOT here.  The one allowed inline
+        script is the bootstrap kernel below; its 'sha256-...' hash is pinned in that
+        filter, so the kernel must stay byte-for-byte unchanged (it carries no per-deploy
+        values — those are in the <meta> tags).
+    -->
+
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-
-    <link rel="stylesheet" href="normalize.css?nocache=20230813">
-    <link rel="stylesheet" href="normalize2.css?nocache=20230813">
-
-    <link rel="stylesheet" href="kiss/Utils.css?nocache=20230813">
-    <link rel="stylesheet" href="kiss/ag-grid-custom.css?nocache=20250711">
 
     <style>
 
@@ -44,124 +64,56 @@
 
     </style>
 
+    <!--
+        Bootstrap kernel.  Byte-stable: do NOT edit per deployment (its CSP hash depends on
+        it being unchanged; all per-deploy values live in the <meta> tags above).  It keeps
+        index.html fresh (?now), reads the version from the meta, exposes window.cacheBust(), and
+        loads the rest of the framework version-busted.
+    -->
     <script>
-
-        const SystemInfo = {};
-
-        // The following parameters must be set in a production system
-        SystemInfo.softwareVersion = "EDIT-1";  // used to uniquely identify a version of the system
-        SystemInfo.releaseDate = "EDIT-2";
-        SystemInfo.controlCache = false;  // normally true but use false during debugging EDIT-3
-        // The following is only set on a production system that has the front-end and back-end separated
-        //SystemInfo.backendUrl = 'https://[YOUR-URL]/[back-end]]';
-
-        /**
-         * Load a JavaScript file
-         */
-        function getScript(url) {
-            return new Promise(function (resolve, reject) {
-                const head = document.getElementsByTagName("head")[0];
-                const script = document.createElement("script");
-                script.type = "text/javascript";
-                script.src = url + (SystemInfo.controlCache ? '?ver=' + SystemInfo.softwareVersion : '');
-
-                // Handle Script loading
-                {
-                    let done = false;
-
-                    // Attach handlers for all browsers
-                    script.onload = script.onreadystatechange = function () {
-                        if (!done && (!this.readyState ||  this.readyState === "loaded" || this.readyState === "complete")) {
-                            done = true;
-                            // Handle memory leak in IE
-                            script.onload = script.onreadystatechange = null;
-                            resolve();
-                        } else {
-                            console.log("getScript:  error loading " + url);
-                            reject();
-                        }
-                    };
-                    script.onerror = function () {
-                        console.log("getScript: error loading " + url);
-                        reject();
-                    };
-                }
-                head.appendChild(script);
-            });
-        }
-
-        /**
-         * Load several script files in parallel.  Returns a promise that resolves when *every* script finished loading;
-         * rejects as soon as the first one fails.
-         *
-         * @param {string[]} urls – one or more absolute/relative URLs.
-         * @return {Promise<void>} – resolves when *every* script finished loading;
-         *                           rejects as soon as the first one fails.
-         */
-        function getScripts(urls) {
-            return Promise.all(urls.map(getScript));
-        }
-
-        function getURLParameter(sParam) {
-            const urlArgs = window.location.search.substring(1);
-            const argArray = urlArgs.split('&');
-            for (let i = 0; i < argArray.length; i++)  {
-                let param = argArray[i].split('=');
-                if (param[0] === sParam)
-                    return param[1];
+        (function () {
+            function meta(n) {
+                var m = document.querySelector('meta[name="' + n + '"]');
+                return m ? m.getAttribute('content') : '';
             }
-            return undefined;
-        }
-
-        function startup() {
-
-            async function loadUtils() {
-                // Load DOMUtils first (must complete before Utils.js)
-                await getScript("kiss/DOMUtils.js");
-                // Load remaining scripts in parallel
-                await getScripts([
-                    "kiss/Utils.js",
-                    "kiss/DateUtils.js",
-                    "kiss/DateTimeUtils.js",
-                    "kiss/TimeUtils.js",
-                    "kiss/NumberUtils.js",
-                    "kiss/Server.js",
-                    "kiss/AGGrid.js",
-                    "kiss/Editor.js",
-                    "kiss/MutableString.js"
-                ]);
-                getScript("index.js");
-            }
-
-            if (SystemInfo.controlCache) {
-                const now = getURLParameter("now");
-                let urlArgs = window.location.search.substring(1);
-                if (now) {
-                    const diff = Math.abs(((new Date()).getTime() - Number(now)) / 1000);
-                    if (diff > 30) {
-                        window.onbeforeunload = null;
-                        urlArgs = urlArgs.replaceAll(/now=[^&]*&*/g, '');
-                        window.location.href = 'index.html?now=' + (new Date()).getTime() + (urlArgs ? '&' + urlArgs : '');
-                    } else {
-                        loadUtils();
-                    }
-                } else {
-                    window.onbeforeunload = null;
-                    window.location.href = 'index.html?now=' + (new Date()).getTime() + (urlArgs ? '&' + urlArgs : '');
+            var ver = meta('app-version');
+            var cacheOn = meta('app-mode') === 'production';
+            window.KissVersion = ver;
+            window.KissCacheOn = cacheOn;
+            //  Cache-bust token: the release version in production (stable across a release),
+            //  or a fresh per-page-load timestamp in development so nothing is ever served
+            //  from cache — a plain reload always re-fetches every file.
+            var token = cacheOn ? ver : String(Date.now());
+            window.KissBustToken = token;
+            window.cacheBust = function (url) {
+                return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'ver=' + token;
+            };
+            //  Keep index.html itself uncached via a ?now redirect (both modes) so the
+            //  version/meta and this kernel are always fresh on reload.
+            var now = null, s = window.location.search;
+            if (s) {
+                var parts = s.substring(1).split('&');
+                for (var i = 0; i < parts.length; i++) {
+                    var kv = parts[i].split('=');
+                    if (kv[0] === 'now')
+                        now = kv[1];
                 }
-            } else
-                loadUtils();
-        }
-
+            }
+            if (!(now && Math.abs((Date.now() - Number(now)) / 1000) <= 30)) {
+                window.onbeforeunload = null;
+                var args = s ? s.substring(1).replace(/now=[^&]*&*/g, '') : '';
+                window.location.href = 'index.html?now=' + Date.now() + (args ? '&' + args : '') + window.location.hash;
+                return;
+            }
+            var b = document.createElement('script');
+            b.src = window.cacheBust('kiss/bootstrap.js');
+            document.head.appendChild(b);
+        })();
     </script>
 
 </head>
 
-<body onload="startup()">
-
-<script src="lib/ag-grid-community.min.noStyle.js?nocache=20250711"></script>
-<script src="lib/ckeditor.js?nocache=20230813"></script>
-
+<body>
 </body>
 
 </html>

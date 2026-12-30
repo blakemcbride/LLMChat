@@ -285,9 +285,9 @@ public final class Cli {
      * {@link PendingAuthorization}, so {@code consume(state)} resolves it).
      */
     private static boolean interactiveLogin(OAuthClient client, PrintStream out) throws Exception {
-        final String base = env("OAuthClientRedirectBaseUrl", "http://localhost:8080");
+        final String base = env("OAuthClientRedirectBaseUrl", "http://localhost:8201");
         final URI baseUri = URI.create(base);
-        final int port = baseUri.getPort() > 0 ? baseUri.getPort() : 8080;
+        final int port = baseUri.getPort() > 0 ? baseUri.getPort() : 8201;
         final String path = OAuthClientConfig.CALLBACK_PATH;   // /oauth/client/callback
 
         final BlockingQueue<String> result = new ArrayBlockingQueue<>(1);

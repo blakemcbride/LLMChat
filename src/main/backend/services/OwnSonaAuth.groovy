@@ -29,7 +29,7 @@ class OwnSonaAuth {
         client.clearTokens()        // drop any stale token so the flow re-issues a correct one
         String base = MainServlet.getEnvironment("OAuthClientRedirectBaseUrl")
         if (base == null || base.isEmpty())
-            base = "http://localhost:8080"
+            base = "http://localhost:8201"
         outjson.put("authUrl", client.beginAuthorization(base))
     }
 

@@ -23,7 +23,7 @@ Two interchangeable front-ends over one shared core (`llmchat.ChatEngine`):
 
 - **CLI (primary):** `./llmchat` — a standalone JVM REPL, **no web server**.
 - **Web:** `./llmchat --web` — starts the Kiss/Tomcat server; the browser opens
-  **directly on the chat** (no login, no demo menu) at `http://localhost:8000`.
+  **directly on the chat** (no login, no demo menu) at `http://localhost:8200`.
 
 Done: Phases 0–5 (connectivity, OwnSona client, chat MVP, explicit write-back,
 **3-v2 auto-learning**, **4 polish** — history capping, web memory-transparency,
@@ -161,7 +161,7 @@ AutoLearn   = true                   ; background fact-extraction write-back (CL
 OwnSonaMcpUrl = https://ownsona.com/mcp
 
 # Base for the OAuth redirect_uri (<base>/oauth/client/callback)
-OAuthClientRedirectBaseUrl = http://localhost:8080
+OAuthClientRedirectBaseUrl = http://localhost:8201
 
 # OAuth client — Url is the BARE ORIGIN (no /mcp): it is the RFC 8707 resource
 # parameter and becomes the token's aud, which OwnSona requires to be the origin.
@@ -313,7 +313,7 @@ and `remember` to save a stated fact, rephrased to third person).
   coerces).
 - **Default model must be installed** — `llama3.1` wasn't; default is now
   `llama3.2:latest`.
-- **Port 8080** is used by both the web server and the CLI's first-time OAuth
+- **Port 8201** is used by both the web server and the CLI's first-time OAuth
   listener; don't run a `--web` server and a *fresh* CLI login simultaneously.
 - **Auto-learn concurrency.** `Ollama.chat()` stores its `RestClient` in an
   instance field, so one `Ollama` is **not** safe for concurrent calls — the
@@ -357,10 +357,10 @@ pass should avoid sending such strings).
 
 ## 11. File manifest
 
-Framework (already in place, by Blake):
+Framework (`libs/Kiss.jar`; the source is in the Kiss repository):
 ```
-src/main/core/org/kissweb/MCPClientBase.java          generic MCP client base
-src/main/core/org/kissweb/llm/Ollama.java             chat(messages) + chat(messages, tools)
+org.kissweb.MCPClientBase                             generic MCP client base
+org.kissweb.llm.Ollama                                chat(messages) + chat(messages, tools)
 ```
 App code (this project):
 ```
@@ -378,7 +378,7 @@ src/main/backend/KissInit.groovy                       allowWithoutAuthenticatio
 src/main/backend/services/ChatService.groovy           web: thin over ChatEngine
 src/main/backend/services/OwnSonaAuth.groovy           web: OAuth connect lifecycle
 src/main/backend/services/OllamaInfo.groovy            web: health + model list (+ LLMCHAT_MODEL override)
-src/main/frontend/index.js                             opens directly on MemoryChat (no login)
+src/main/frontend/routes.js                            opens directly on MemoryChat (no login)
 src/main/frontend/screens/MemoryChat/MemoryChat.{html,js}   web chat screen (centered)
 ```
 

@@ -37,7 +37,7 @@ done
 
 if [ "$MODE" = "web" ]; then
     echo "Starting LLMChat web interface (Kiss server)…"
-    echo "  Frontend: http://localhost:8000    Backend: http://localhost:8080"
+    echo "  Frontend: http://localhost:8200    Backend: http://localhost:8201"
     if [ -n "$MODEL" ]; then
         echo "  Model override: $MODEL"
         exec env LLMCHAT_MODEL="$MODEL" ./bld develop

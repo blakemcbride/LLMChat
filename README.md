@@ -82,7 +82,7 @@ In the REPL, type a message to chat. Useful commands: `/model <name>`, `/models`
 
     ./llmchat --web
 
-Then open <http://localhost:8000> in your browser.
+Then open <http://localhost:8200> in your browser.
 
 ## Documentation
 

@@ -74,7 +74,7 @@ change are below.
 
     OwnSonaMcpUrl = https://ownsona.com/mcp  ; your OwnSona MCP endpoint (the API URL)
 
-    OAuthClientRedirectBaseUrl = http://localhost:8080   ; OAuth redirect base
+    OAuthClientRedirectBaseUrl = http://localhost:8201   ; OAuth redirect base
 
     [OAuthClient ownsona]
     Url          = https://ownsona.com       ; the OwnSona ORIGIN (no /mcp path)
@@ -108,8 +108,8 @@ The first time LLMChat talks to OwnSona it must obtain an OAuth access token. Th
 The token is then cached in `src/main/backend/oauth.db` and refreshed automatically — you will
 not need to log in again unless you disconnect or the refresh token expires.
 
-The OAuth redirect is captured on **port 8080**. Don't run a `--web` server and a *first-time*
-CLI login at the same moment (they'd both want 8080). Once a token exists, this is a non-issue.
+The OAuth redirect is captured on **port 8201**. Don't run a `--web` server and a *first-time*
+CLI login at the same moment (they'd both want 8201). Once a token exists, this is a non-issue.
 
 ---
 
@@ -147,12 +147,12 @@ Say **"remember that …"** in a message to store a fact in OwnSona explicitly.
 
     ./llmchat --web
 
-Then open <http://localhost:8000> in your browser. The page opens directly on the chat (there is
+Then open <http://localhost:8200> in your browser. The page opens directly on the chat (there is
 no login screen). Use the **Connect OwnSona** button for the one-time OwnSona login, pick a model
 from the dropdown, and chat.
 
-- Frontend: `http://localhost:8000`
-- Backend: `http://localhost:8080`
+- Frontend: `http://localhost:8200`
+- Backend: `http://localhost:8201`
 
 `./llmchat --web -m <model>` starts the web server with `<model>` pre-selected.
 
@@ -187,6 +187,10 @@ Backend service files (`src/main/backend/`) and frontend files reload live in `-
 not require a rebuild — **except** `KissInit.groovy`, which is read at startup (restart the web
 server to pick up changes there).
 
+The Kiss framework is `libs/Kiss.jar`; its source is not in this repository. `bld` unpacks the front-end
+part of it (`src/main/frontend/kiss/`) and `AI/KnowledgeBase.md`, which are not kept in git. To upgrade
+Kiss, run `./upgrade-kiss <this directory>` from a Kiss clone.
+
 Other useful build commands:
 
     ./bld clean        # remove build output
@@ -214,9 +218,9 @@ which re-reads the config and re-issues the token.
 You aren't authorized yet (or the token was cleared). Run `/connect` (CLI) or click **Connect
 OwnSona** (web) and complete the browser login.
 
-**Port 8080 already in use**
+**Port 8201 already in use**
 Either a web server is already running, or a stale process holds the port. Stop the other server
-before a first-time CLI login (both use 8080 for the OAuth callback).
+before a first-time CLI login (both use 8201 for the OAuth callback).
 
 **Build can't find dependencies**
 Ensure you have an internet connection for the first build; `./bld build` downloads jars into
