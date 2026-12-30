@@ -181,7 +181,7 @@
     <dependency>
       <groupId>org.kissweb</groupId>
       <artifactId>kiss</artifactId>
-      <version>2026-12-29</version>
+      <version>2026-12-30</version>
       <scope>system</scope>
       <systemPath>${project.basedir}/libs/Kiss.jar</systemPath>
     </dependency>
